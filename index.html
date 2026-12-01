@@ -1,10 +1,183 @@
 <!doctype html>
-<html>
-  <head>
-    <title>My Website</title>
-  </head>
-  <body>
-    <h1>Hello, world!</h1>
-    <p>My website is starting here.</p>
-  </body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d20">
+  <title>Retro Replay — The Arcade Is Open</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap');
+    :root { color-scheme: dark; --ink:#100d20; --panel:#1b1730; --cream:#fff4d6; --muted:#aaa2c2; --pink:#ff4d8d; --cyan:#50f6e5; --yellow:#ffe66d; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--cream); font-family:'Space Mono',monospace; background:radial-gradient(ellipse at 50% -15%,#392257 0,transparent 48%),var(--ink); }
+    button { font:inherit; }
+    .cabinet { width:min(1120px,100% - 32px); margin:auto; padding:30px 0 60px; }
+    header { text-align:center; padding:24px 12px 28px; }
+    .eyebrow { color:var(--cyan); font-size:11px; letter-spacing:.22em; text-transform:uppercase; }
+    h1 { font:clamp(27px,6vw,56px)/1.18 'Press Start 2P',monospace; color:var(--yellow); margin:18px 0 14px; text-shadow:4px 4px 0 #b53a7c,7px 7px 0 #382447; }
+    header p { color:var(--muted); font-size:14px; margin:0 auto; max-width:590px; line-height:1.8; }
+    .marquee { display:flex; align-items:center; justify-content:center; gap:12px; margin:23px auto 0; color:var(--pink); font:10px 'Press Start 2P',monospace; letter-spacing:.08em; }
+    .marquee:before,.marquee:after { content:''; height:2px; width:min(12vw,90px); background:var(--pink); box-shadow:0 0 10px var(--pink); }
+    .game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+    .game-card { min-width:0; padding:16px; background:linear-gradient(145deg,#24203c,#171426); border:1px solid #514367; border-radius:14px; box-shadow:0 12px 34px #0005,inset 0 1px #ffffff0d; }
+    .game-card.wide { grid-column:1/-1; }
+    .game-card.is-fullscreen { position:fixed; inset:0; z-index:1000; width:100vw; height:100vh; overflow:auto; margin:0; padding:clamp(14px,3vw,32px); border-radius:0; border:0; background:radial-gradient(ellipse at 50% 0,#392257 0,transparent 55%),var(--ink); display:flex; flex-direction:column; justify-content:center; }
+    .game-card.is-fullscreen .game-head,.game-card.is-fullscreen .instructions,.game-card.is-fullscreen .hud,.game-card.is-fullscreen .actions { width:min(100%,1100px); margin-left:auto; margin-right:auto; }
+    .game-card.is-fullscreen .screen { width:min(100%,1100px); margin:0 auto; }
+    .game-card.is-fullscreen canvas,.game-card.is-fullscreen.wide canvas { width:100%; height:auto; max-height:64vh; aspect-ratio:auto; object-fit:contain; }
+    .game-card.is-fullscreen .exit-game { display:block; }
+    .exit-game { display:none; border:1px solid #655b7f; border-radius:5px; color:var(--cream); background:#312a49; padding:8px 10px; cursor:pointer; font-size:11px; }
+    .lives { color:var(--cyan); }
+    .game-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin:2px 2px 12px; }
+    .game-head h2 { margin:0; color:var(--cyan); font:clamp(12px,2vw,16px)/1.6 'Press Start 2P',monospace; }
+    .badge { color:var(--yellow); border:1px solid #71693c; border-radius:20px; padding:5px 8px; font-size:10px; white-space:nowrap; }
+    .screen { position:relative; overflow:hidden; border:3px solid #514767; border-radius:8px; background:#080914; box-shadow:inset 0 0 22px #000; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio: 4 / 3; image-rendering:auto; }
+    .game-card.wide canvas { aspect-ratio:16 / 8; }
+    .hud { display:flex; justify-content:space-between; gap:10px; color:var(--yellow); padding:12px 2px 8px; font-size:12px; }
+    .hud span:last-child { color:var(--pink); }
+    .instructions { color:var(--muted); font-size:11px; line-height:1.6; margin:0 2px 12px; min-height:36px; }
+    .actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .start { border:0; border-radius:5px; background:var(--pink); color:#190d20; font:10px 'Press Start 2P',monospace; padding:12px 14px; cursor:pointer; box-shadow:0 4px 0 #a72c5d; }
+    .start:hover { filter:brightness(1.12); transform:translateY(-1px); }
+    .start:active { transform:translateY(2px); box-shadow:0 2px 0 #a72c5d; }
+    .controls { display:none; gap:5px; align-items:center; }
+    .controls .cluster { display:grid; grid-template-columns:repeat(3,38px); grid-template-rows:repeat(2,35px); gap:4px; }
+    .controls button { border:1px solid #655b7f; border-radius:6px; color:var(--cream); background:#312a49; touch-action:none; min-width:38px; min-height:35px; }
+    .controls button:active { background:var(--pink); }
+    .controls .up { grid-column:2; }.controls .left { grid-column:1; grid-row:2; }.controls .down { grid-column:2; grid-row:2; }.controls .right { grid-column:3; grid-row:2; }
+    .shoot { min-height:74px!important; min-width:66px!important; border-radius:50%!important; color:var(--yellow)!important; font-size:10px; }
+    footer { text-align:center; color:#766e8c; font-size:10px; margin-top:26px; }
+    @media(max-width:700px) { .cabinet{width:min(100% - 20px,540px);padding-top:15px}.game-grid{grid-template-columns:1fr;gap:14px}.game-card.wide{grid-column:auto}.game-card{padding:12px}.game-card.wide canvas{aspect-ratio:4/3}.instructions{min-height:0}.controls{display:flex}.start{font-size:9px;padding:11px 10px}.hud{font-size:11px} }
+    @media(prefers-reduced-motion:reduce) { *,*:before,*:after{scroll-behavior:auto!important;transition:none!important} }
+  </style>
+</head>
+<body>
+  <main class="cabinet">
+    <header>
+      <div class="eyebrow">Insert coin · Player 1</div>
+      <h1>Retro Replay</h1>
+      <p>Your little corner of the arcade. Pick a game, chase a high score, and keep the pixels alive.</p>
+      <div class="marquee">Now playing</div>
+    </header>
+
+    <section class="game-grid" aria-label="Arcade games">
+      <article class="game-card" data-game="maze">
+        <div class="game-head"><h2>Pac-Man</h2><button class="exit-game" data-exit>✕ EXIT GAME</button><span class="badge">MAZE RUNNER</span></div>
+        <p class="instructions">Clear the maze and dodge the ghosts. Arrow keys or WASD to move.</p>
+        <div class="screen"><canvas id="mazeCanvas" width="480" height="360" aria-label="Pac-Man maze game"></canvas></div>
+        <div class="hud"><span>SCORE <b id="mazeScore">0000</b> · <span class="lives">TRIES <b id="mazeLives">3</b></span></span><span id="mazeStatus">READY</span></div>
+        <div class="actions"><button class="start" data-start="maze">START GAME</button><div class="controls" data-controls="maze" aria-label="Touch controls"><div class="cluster"><button class="up" data-key="ArrowUp">▲</button><button class="left" data-key="ArrowLeft">◀</button><button class="down" data-key="ArrowDown">▼</button><button class="right" data-key="ArrowRight">▶</button></div></div></div>
+      </article>
+
+      <article class="game-card" data-game="kong">
+        <div class="game-head"><h2>Donkey Kong</h2><button class="exit-game" data-exit>✕ EXIT GAME</button><span class="badge">BARREL DASH</span></div>
+        <p class="instructions">Climb the ladders and leap over rolling barrels. Arrows to move, Space to jump.</p>
+        <div class="screen"><canvas id="kongCanvas" width="480" height="360" aria-label="Donkey Kong platform game"></canvas></div>
+        <div class="hud"><span>SCORE <b id="kongScore">0000</b> · <span class="lives">TRIES <b id="kongLives">3</b></span></span><span id="kongStatus">READY</span></div>
+        <div class="actions"><button class="start" data-start="kong">START GAME</button><div class="controls" data-controls="kong" aria-label="Touch controls"><div class="cluster"><button class="up" data-key="ArrowUp">▲</button><button class="left" data-key="ArrowLeft">◀</button><button class="down" data-key="ArrowDown">▼</button><button class="right" data-key="ArrowRight">▶</button></div><button class="shoot" data-key="Space">JUMP</button></div></div>
+      </article>
+
+      <article class="game-card wide" data-game="galaga">
+        <div class="game-head"><h2>Galaga</h2><button class="exit-game" data-exit>✕ EXIT GAME</button><span class="badge">SPACE DEFENDER</span></div>
+        <p class="instructions">Defend the galaxy! Move with arrows or A/D and fire with Space.</p>
+        <div class="screen"><canvas id="galagaCanvas" width="640" height="320" aria-label="Galaga space shooter game"></canvas></div>
+        <div class="hud"><span>SCORE <b id="galagaScore">0000</b> · <span class="lives">TRIES <b id="galagaLives">3</b></span></span><span id="galagaStatus">READY</span></div>
+        <div class="actions"><button class="start" data-start="galaga">START GAME</button><div class="controls" data-controls="galaga" aria-label="Touch controls"><div class="cluster"><button class="left" data-key="ArrowLeft">◀</button><button class="right" data-key="ArrowRight">▶</button></div><button class="shoot" data-key="Space">FIRE</button></div></div>
+      </article>
+    </section>
+    <footer>Made for one more round · Use the on-screen buttons on mobile</footer>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const keys = new Set();
+    const games = {};
+    const GAME_SPEED = 0.375;
+    const colors = { cyan:'#50f6e5', pink:'#ff4d8d', yellow:'#ffe66d', cream:'#fff4d6', purple:'#ad75ff', blue:'#4c84ff', red:'#ff5c69' };
+    function pixelText(ctx,text,x,y,size=10,color=colors.cream){ctx.fillStyle=color;ctx.font=`${size}px monospace`;ctx.fillText(text,x,y)}
+    function register(name,canvasId,scoreId,statusId,update,draw){
+      const canvas=$(canvasId),ctx=canvas.getContext('2d');
+      games[name]={name,canvas,ctx,scoreId,statusId,score:0,lives:3,running:false,over:false,update,draw,last:0,elapsed:0};
+      draw(ctx,games[name]);
+    }
+    function setStatus(g,text){$(g.statusId).textContent=text}
+    function setScore(g){$(g.scoreId).textContent=String(g.score).padStart(4,'0')}
+    function startGame(name){const g=games[name];g.score=0;g.lives=3;g.running=true;g.over=false;g.elapsed=0;g.last=0;setScore(g);setLives(g);setStatus(g,'PLAYING');g.reset?.();g.draw(g.ctx,g);const card=g.canvas.closest('.game-card');card.classList.add('is-fullscreen');if(card.requestFullscreen)card.requestFullscreen().catch(()=>{});}
+    function setLives(g){$(g.name+'Lives').textContent=g.lives}
+    function queueMazeDirection(key){const k=key.length===1?key.toLowerCase():key,dir={ArrowUp:[0,-1],w:[0,-1],ArrowRight:[1,0],d:[1,0],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0]}[k];if(dir&&games.maze?.running)maze.pendingDir=dir}
+    function loseLife(g,reset){g.lives--;setLives(g);if(g.lives<=0){g.lives=0;setLives(g);g.running=false;g.over=true;setStatus(g,'GAME OVER');return true}reset();setStatus(g,`${g.lives} TRIES LEFT`);return false}
+    function leaveGame(card){const g=games[card.dataset.game];card.classList.remove('is-fullscreen');if(document.fullscreenElement===card)document.exitFullscreen().catch(()=>{});if(g?.running){g.running=false;setStatus(g,'PAUSED')}}
+    document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.start)));
+    document.querySelectorAll('[data-exit]').forEach(b=>b.addEventListener('click',()=>leaveGame(b.closest('.game-card'))));
+    document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.game-card.is-fullscreen').forEach(card=>{if(document.fullscreenElement!==card&&card.dataset.game){card.classList.remove('is-fullscreen');const g=games[card.dataset.game];if(g?.running){g.running=false;setStatus(g,'PAUSED')}}})});
+    window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement){document.querySelectorAll('.game-card.is-fullscreen').forEach(leaveGame)}});
+    window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key===' '?'Space':e.key);queueMazeDirection(e.key)});
+    window.addEventListener('keyup',e=>keys.delete(e.key===' '?'Space':e.key));
+    document.querySelectorAll('[data-controls] button').forEach(b=>{
+      const key=b.dataset.key,down=e=>{e.preventDefault();keys.add(key);queueMazeDirection(key)},up=e=>{e.preventDefault();keys.delete(key)};
+      b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(evt=>b.addEventListener(evt,up));
+    });
+    // Maze chase
+    const levelOneRows=['###############','#.............#','#.###.###.###.#','#.............#','#.##.#.#.#.##.#','#....#...#....#','###.###.###.###','#.............#','#.##.#.#.#.##.#','#....#...#....#','###.###.###.###','#.............#','#.###.###.###.#','#.............#','###############'];
+    let mazeRows=levelOneRows,mazeLevel=1;
+    const mazeMoveInterval=.11;
+    const maze={player:{x:1,y:1,dir:[0,0],mouth:0},ghosts:[],pellets:[],powerPellets:[],frightened:0,pendingDir:null,step:0};
+    function buildLevelTwoRows(){const rows=Array.from({length:17},()=>Array(21).fill('#'));for(let y=1;y<16;y+=2)for(let x=1;x<20;x++)rows[y][x]='.';for(let x=1;x<20;x+=2)for(let y=1;y<16;y++)rows[y][x]='.';return rows.map(row=>row.join(''))}
+    function setupMazeLevel(level){mazeLevel=level;mazeRows=level===1?levelOneRows:buildLevelTwoRows();maze.player={x:1,y:1,prevX:1,prevY:1,dir:[0,0],mouth:0};maze.pendingDir=null;maze.ghosts=(level===1?[{x:13,y:1,c:colors.pink},{x:13,y:13,c:colors.cyan},{x:1,y:13,c:colors.purple}]:[{x:19,y:3,c:colors.pink},{x:19,y:7,c:colors.cyan},{x:19,y:11,c:colors.purple},{x:11,y:15,c:colors.red},{x:9,y:9,c:colors.blue}]).map(v=>({...v,prevX:v.x,prevY:v.y,dx:0,dy:0,eaten:0}));maze.pellets=[];mazeRows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='.')maze.pellets.push(`${x},${y}`)}));maze.powerPellets=level===1?['1,3','13,3','1,11','13,11']:['19,1','9,1','1,7','1,15','9,15','19,15'];maze.frightened=0;maze.step=0;const canvas=games.maze?.canvas;if(canvas){canvas.width=level===1?480:600;canvas.height=level===1?360:456;canvas.style.aspectRatio=`${canvas.width} / ${canvas.height}`}}
+    function resetMaze(){setupMazeLevel(1)}
+    function mazeDraw(ctx,g){const canvas=ctx.canvas;ctx.fillStyle='#080914';ctx.fillRect(0,0,canvas.width,canvas.height);const s=24,ox=(canvas.width-mazeRows[0].length*s)/2,oy=(canvas.height-mazeRows.length*s)/2,progress=Math.min(1,maze.step/mazeMoveInterval),px=ox+(maze.player.prevX??maze.player.x)*s+(maze.player.x-(maze.player.prevX??maze.player.x))*s*progress,py=oy+(maze.player.prevY??maze.player.y)*s+(maze.player.y-(maze.player.prevY??maze.player.y))*s*progress;mazeRows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#'){ctx.fillStyle=mazeLevel===2?'#a94f25':'#26346d';ctx.strokeStyle=mazeLevel===2?'#ffad4f':'#5879e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(ox+x*s+2,oy+y*s+2,s-4,s-4,6);ctx.fill();ctx.stroke()}}));maze.pellets.forEach(p=>{const [x,y]=p.split(',').map(Number);ctx.fillStyle=colors.yellow;ctx.beginPath();ctx.arc(ox+x*s+12,oy+y*s+12,2.1,0,Math.PI*2);ctx.fill()});maze.powerPellets.forEach(p=>{const [x,y]=p.split(',').map(Number);ctx.save();ctx.shadowColor='#59dfff';ctx.shadowBlur=12;ctx.fillStyle='#7fe8ff';ctx.beginPath();ctx.arc(ox+x*s+12,oy+y*s+12,6,0,Math.PI*2);ctx.fill();ctx.restore()});maze.ghosts.forEach(v=>{const gx=ox+((v.prevX??v.x)+(v.x-(v.prevX??v.x))*progress)*s,gy=oy+((v.prevY??v.y)+(v.y-(v.prevY??v.y))*progress)*s;ctx.fillStyle=maze.frightened>0?'#fff':v.c;ctx.beginPath();ctx.arc(gx+12,gy+12,8,Math.PI,0);ctx.lineTo(gx+20,gy+21);ctx.lineTo(gx+16,gy+18);ctx.lineTo(gx+12,gy+21);ctx.lineTo(gx+8,gy+18);ctx.lineTo(gx+4,gy+21);ctx.lineTo(gx+4,gy+12);ctx.fill();ctx.fillStyle=maze.frightened>0?'#67aaff':'#fff';ctx.fillRect(gx+8,gy+10,3,4);ctx.fillRect(gx+14,gy+10,3,4)});const gap=.2+Math.abs(Math.sin(g.elapsed*12))*.42,facing=Math.atan2(maze.player.dir[1],maze.player.dir[0]);ctx.fillStyle=colors.yellow;ctx.beginPath();ctx.moveTo(px+12,py+12);ctx.arc(px+12,py+12,10,facing+gap,facing+Math.PI*2-gap);ctx.closePath();ctx.fill();pixelText(ctx,`LEVEL ${mazeLevel}`,ox+6,oy+14,10,mazeLevel===2?'#ffbd6b':colors.cream);if(maze.frightened>0)pixelText(ctx,`POWER ${Math.ceil(maze.frightened)}s`,ox+110,oy+14,10,'#7fe8ff');if(!g.running){ctx.fillStyle='#080914b8';ctx.fillRect(0,0,canvas.width,canvas.height);pixelText(ctx,mazeLevel===2?'LEVEL 2':'READY PLAYER ONE',canvas.width/2-75,canvas.height/2-3,14,colors.yellow);pixelText(ctx,'PRESS START',canvas.width/2-40,canvas.height/2+20,11,colors.cream)}}
+    register('maze','mazeCanvas','mazeScore','mazeStatus',()=>{},mazeDraw);games.maze.reset=resetMaze;resetMaze();mazeDraw(games.maze.ctx,games.maze);
+    function resetMazePlayer(){maze.player={x:1,y:1,prevX:1,prevY:1,dir:[0,0],mouth:0};maze.pendingDir=null;maze.ghosts=(mazeLevel===1?[{x:13,y:1,c:colors.pink},{x:13,y:13,c:colors.cyan},{x:1,y:13,c:colors.purple}]:[{x:19,y:3,c:colors.pink},{x:19,y:7,c:colors.cyan},{x:19,y:11,c:colors.purple},{x:11,y:15,c:colors.red},{x:9,y:9,c:colors.blue}]).map(v=>({...v,prevX:v.x,prevY:v.y,dx:0,dy:0,eaten:0}));maze.step=0}
+    function moveGhost(v){v.prevX=v.x;v.prevY=v.y;const options=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>mazeRows[v.y+dy]?.[v.x+dx]!=='#');options.sort((a,b)=>{const score=([dx,dy])=>Math.abs(v.x+dx-maze.player.x)+Math.abs(v.y+dy-maze.player.y)+(dx===-v.dx&&dy===-v.dy?1.5:0)-(dx===v.dx&&dy===v.dy?0.35:0);return score(a)-score(b)});const [dx,dy]=options[0]||[0,0];v.x+=dx;v.y+=dy;v.dx=dx;v.dy=dy}
+    function crossedPaths(v,playerFromX,playerFromY){return v.x===maze.player.x&&v.y===maze.player.y||(v.prevX===maze.player.x&&v.prevY===maze.player.y&&playerFromX===v.x&&playerFromY===v.y)}
+    games.maze.update=(g,dt,wallDt=dt/GAME_SPEED)=>{
+      const wasFrightened=maze.frightened>0;
+      maze.frightened=Math.max(0,maze.frightened-wallDt);
+      if(wasFrightened&&maze.frightened===0)maze.ghosts.forEach(v=>{v.prevX=v.x;v.prevY=v.y});
+      maze.ghosts.forEach(v=>{if(v.eaten>0)v.eaten=Math.max(0,v.eaten-wallDt)});
+      const heldDir=keys.has('ArrowLeft')||keys.has('a')?[-1,0]:keys.has('ArrowRight')||keys.has('d')?[1,0]:keys.has('ArrowUp')||keys.has('w')?[0,-1]:keys.has('ArrowDown')||keys.has('s')?[0,1]:null;
+      if(heldDir)maze.pendingDir=heldDir;
+      maze.step+=dt;
+      if(maze.step<mazeMoveInterval)return;
+      maze.step-=mazeMoveInterval;
+      const desired=maze.pendingDir||maze.player.dir,playerFromX=maze.player.x,playerFromY=maze.player.y;
+      maze.player.prevX=maze.player.x;maze.player.prevY=maze.player.y;
+      let nx=maze.player.x+desired[0],ny=maze.player.y+desired[1];
+      if(mazeRows[ny]?.[nx]!=='#'){maze.player.x=nx;maze.player.y=ny;maze.player.dir=desired;maze.pendingDir=null}
+      else{nx=maze.player.x+maze.player.dir[0];ny=maze.player.y+maze.player.dir[1];if(mazeRows[ny]?.[nx]!=='#'){maze.player.x=nx;maze.player.y=ny}}
+      const p=`${maze.player.x},${maze.player.y}`,i=maze.pellets.indexOf(p);
+      if(i>=0){maze.pellets.splice(i,1);g.score+=10;setScore(g)}
+      const powerIndex=maze.powerPellets.indexOf(p);
+      if(powerIndex>=0){maze.powerPellets.splice(powerIndex,1);maze.frightened=15}
+      let hit=false;
+      maze.ghosts.forEach(v=>{
+        if(v.eaten>0)return;
+        moveGhost(v);
+        if(crossedPaths(v,playerFromX,playerFromY)){
+          if(maze.frightened>0){v.eaten=5;v.prevX=v.x;v.prevY=v.y;g.score+=200;setScore(g)}
+          else hit=true;
+        }
+      });
+      if(hit&&loseLife(g,resetMazePlayer))return;
+      if(!maze.pellets.length&&!maze.powerPellets.length){if(mazeLevel===1){setupMazeLevel(2);setStatus(g,'LEVEL 2')}else{g.running=false;setStatus(g,'YOU WIN!')}}
+    };
+    // Platform and barrel game
+    const kong={player:{x:42,y:300,vx:0,vy:0,ground:300},barrels:[],spawn:0};
+    const platforms=[{y:308,dir:1},{y:245,dir:-1},{y:182,dir:1},{y:119,dir:-1},{y:56,dir:1}];
+    function kongReset(){kong.player={x:42,y:300,vx:0,vy:0,ground:300};kong.barrels=[];kong.spawn=0}
+    function kongDraw(ctx,g){ctx.fillStyle='#080914';ctx.fillRect(0,0,480,360);platforms.forEach((p,i)=>{ctx.fillStyle=i%2?'#e84d77':'#ed8b45';ctx.fillRect(18,p.y,444,8);for(let x=25;x<460;x+=32){ctx.fillStyle='#ffe66d';ctx.fillRect(x,p.y+4,5,4)}ctx.fillStyle='#5260bd';for(let lx of [90,340]){ctx.fillRect(lx,p.y-62,8,62);ctx.fillRect(lx-5,p.y-62,18,5)}});ctx.fillStyle='#ad75ff';ctx.fillRect(377,26,44,28);ctx.fillStyle=colors.pink;ctx.fillRect(55,24,30,25);ctx.fillStyle=colors.cyan;ctx.fillRect(kong.player.x,kong.player.y-18,16,18);ctx.fillStyle='#fff';ctx.fillRect(kong.player.x+10,kong.player.y-14,3,3);kong.barrels.forEach(b=>{ctx.fillStyle='#b66b32';ctx.beginPath();ctx.arc(b.x,b.y,9,0,7);ctx.fill();ctx.strokeStyle='#f0b252';ctx.beginPath();ctx.moveTo(b.x-7,b.y-3);ctx.lineTo(b.x+7,b.y-3);ctx.moveTo(b.x-7,b.y+3);ctx.lineTo(b.x+7,b.y+3);ctx.stroke()});if(!g.running){ctx.fillStyle='#080914b8';ctx.fillRect(0,0,480,360);pixelText(ctx,'CLIMB TO THE TOP',135,174,15,colors.yellow);pixelText(ctx,'ARROWS + SPACE TO JUMP',122,198,11,colors.cream)}}
+    register('kong','kongCanvas','kongScore','kongStatus',()=>{},kongDraw);games.kong.reset=kongReset;kongReset();kongDraw(games.kong.ctx,games.kong);
+    function resetKongPlayer(){kong.player={x:42,y:300,vx:0,vy:0,ground:300};kong.barrels=[]}
+    games.kong.update=(g,dt)=>{const p=kong.player;const left=keys.has('ArrowLeft')||keys.has('a'),right=keys.has('ArrowRight')||keys.has('d'),up=keys.has('ArrowUp')||keys.has('w'),down=keys.has('ArrowDown')||keys.has('s');p.vx=(right?1:0)-(left?1:0);p.x=Math.max(20,Math.min(444,p.x+p.vx*150*dt));if((keys.has('Space')||up)&&p.y>=p.ground-1)p.vy=-290;p.vy+=760*dt;p.y+=p.vy*dt;let pi=platforms.reduce((best,pl,i)=>Math.abs(pl.y-p.y)<Math.abs(platforms[best].y-p.y)?i:best,0);if(up&&Math.abs(p.x-(pi%2?90:340))<28&&p.y>platforms[pi].y-65)p.y-=110*dt;if(down&&p.y<platforms[pi].y-30)p.y+=100*dt;const floor=platforms.find(pl=>p.y>=pl.y-4&&p.y<=pl.y+12);if(floor&&p.vy>=0){p.y=floor.y;p.vy=0;p.ground=floor.y}kong.spawn+=dt;if(kong.spawn>2.2){kong.spawn=0;kong.barrels.push({x:74,y:48,vx:82})}let hit=false;kong.barrels.forEach(b=>{b.x+=b.vx*dt;const landed=platforms.find(pl=>Math.abs(pl.y-b.y)<8);if(landed&&((b.vx>0&&b.x>445)||(b.vx<0&&b.x<35))){b.vx*=-1;b.y+=63}else if(!landed&&b.y<305)b.y+=120*dt;if(Math.abs(b.x-p.x)<18&&Math.abs(b.y-(p.y-8))<17)hit=true;if(b.y>320)b.dead=true});kong.barrels=kong.barrels.filter(b=>!b.dead);if(hit&&loseLife(g,resetKongPlayer))return;if(p.y<42&&p.x>350){g.running=false;setStatus(g,'YOU WIN!');g.score+=500;setScore(g)}};
+    // Space shooter
+    const space={ship:{x:320},shots:[],foes:[],spawn:0,fire:0};
+    function spaceReset(){space.ship={x:320};space.shots=[];space.foes=[];space.spawn=0;space.fire=0}
+    function galagaDraw(ctx,g){ctx.fillStyle='#070914';ctx.fillRect(0,0,640,320);for(let i=0;i<65;i++){const x=(i*97)%640,y=(i*53)%320;ctx.fillStyle=i%5===0?'#8ba3ff':'#d6d8ff';ctx.fillRect(x,y,2,2)}space.shots.forEach(b=>{ctx.fillStyle=colors.cyan;ctx.fillRect(b.x-2,b.y-9,4,12)});space.foes.forEach(e=>{ctx.fillStyle=e.c;ctx.beginPath();ctx.moveTo(e.x,e.y+12);ctx.lineTo(e.x-12,e.y-7);ctx.lineTo(e.x-3,e.y-3);ctx.lineTo(e.x,e.y-10);ctx.lineTo(e.x+4,e.y-3);ctx.lineTo(e.x+12,e.y-7);ctx.closePath();ctx.fill()});ctx.fillStyle=colors.cyan;ctx.beginPath();ctx.moveTo(space.ship.x,285);ctx.lineTo(space.ship.x-15,305);ctx.lineTo(space.ship.x+15,305);ctx.closePath();ctx.fill();ctx.fillStyle=colors.yellow;ctx.fillRect(space.ship.x-3,300,6,8);if(!g.running){ctx.fillStyle='#070914b8';ctx.fillRect(0,0,640,320);pixelText(ctx,'GALACTIC DEFENDER',195,156,19,colors.yellow);pixelText(ctx,'ARROWS TO MOVE · SPACE TO FIRE',181,182,12,colors.cream)}}
+    register('galaga','galagaCanvas','galagaScore','galagaStatus',()=>{},galagaDraw);games.galaga.reset=spaceReset;spaceReset();galagaDraw(games.galaga.ctx,games.galaga);
+    function resetSpacePlayer(){space.ship.x=320;space.foes=[];space.shots=[]}
+    games.galaga.update=(g,dt)=>{space.ship.x=Math.max(20,Math.min(620,space.ship.x+((keys.has('ArrowRight')||keys.has('d'))-(keys.has('ArrowLeft')||keys.has('a')))*300*dt));space.fire-=dt;if(keys.has('Space')&&space.fire<=0){space.shots.push({x:space.ship.x,y:284});space.fire=.24}space.shots.forEach(b=>b.y-=420*dt);space.spawn+=dt;if(space.spawn>1.05){space.spawn=0;space.foes.push({x:25+Math.random()*590,y:22,c:[colors.pink,colors.purple,colors.yellow][Math.floor(Math.random()*3)],vx:(Math.random()-.5)*80,phase:Math.random()*7})}let hit=false;space.foes.forEach(e=>{e.x+=e.vx*dt+Math.sin(g.elapsed*2+e.phase)*25*dt;e.y+=37*dt;if(e.y>310)hit=true});space.shots.forEach(b=>space.foes.forEach(e=>{if(!e.dead&&Math.abs(b.x-e.x)<14&&Math.abs(b.y-e.y)<14){e.dead=true;b.dead=true;g.score+=100;setScore(g)}}));space.shots=space.shots.filter(b=>b.y>0&&!b.dead);space.foes=space.foes.filter(e=>!e.dead&&e.y<330);if(hit&&loseLife(g,resetSpacePlayer))return};
+    function frame(time){Object.values(games).forEach(g=>{if(!g.last)g.last=time;const wallDt=Math.min((time-g.last)/1000,.04),dt=wallDt*GAME_SPEED;g.last=time;if(g.running){g.elapsed+=dt;g.update(g,dt,wallDt)}g.draw(g.ctx,g)});requestAnimationFrame(frame)}requestAnimationFrame(frame);
+  </script>
+</body>
 </html>
