@@ -103,15 +103,14 @@
     }
     function setStatus(g,text){$(g.statusId).textContent=text}
     function setScore(g){$(g.scoreId).textContent=String(g.score).padStart(4,'0')}
-    function startGame(name){const g=games[name];g.score=0;g.lives=3;g.running=true;g.over=false;g.elapsed=0;g.last=0;setScore(g);setLives(g);setStatus(g,'PLAYING');g.reset?.();g.draw(g.ctx,g);const card=g.canvas.closest('.game-card');card.classList.add('is-fullscreen');if(card.requestFullscreen)card.requestFullscreen().catch(()=>{});}
+    function startGame(name){const g=games[name];g.score=0;g.lives=3;g.running=true;g.over=false;g.elapsed=0;g.last=0;setScore(g);setLives(g);setStatus(g,'PLAYING');g.reset?.();g.draw(g.ctx,g);const card=g.canvas.closest('.game-card');card.classList.add('is-fullscreen');}
     function setLives(g){$(g.name+'Lives').textContent=g.lives}
     function queueMazeDirection(key){const k=key.length===1?key.toLowerCase():key,dir={ArrowUp:[0,-1],w:[0,-1],ArrowRight:[1,0],d:[1,0],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0]}[k];if(dir&&games.maze?.running)maze.pendingDir=dir}
     function loseLife(g,reset){g.lives--;setLives(g);if(g.lives<=0){g.lives=0;setLives(g);g.running=false;g.over=true;setStatus(g,'GAME OVER');return true}reset();setStatus(g,`${g.lives} TRIES LEFT`);return false}
-    function leaveGame(card){const g=games[card.dataset.game];card.classList.remove('is-fullscreen');if(document.fullscreenElement===card)document.exitFullscreen().catch(()=>{});if(g?.running){g.running=false;setStatus(g,'PAUSED')}}
+    function leaveGame(card){const g=games[card.dataset.game];card.classList.remove('is-fullscreen');if(g?.running){g.running=false;setStatus(g,'PAUSED')}}
     document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.start)));
     document.querySelectorAll('[data-exit]').forEach(b=>b.addEventListener('click',()=>leaveGame(b.closest('.game-card'))));
-    document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.game-card.is-fullscreen').forEach(card=>{if(document.fullscreenElement!==card&&card.dataset.game){card.classList.remove('is-fullscreen');const g=games[card.dataset.game];if(g?.running){g.running=false;setStatus(g,'PAUSED')}}})});
-    window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement){document.querySelectorAll('.game-card.is-fullscreen').forEach(leaveGame)}});
+    window.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.game-card.is-fullscreen').forEach(leaveGame)}});
     window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key===' '?'Space':e.key);queueMazeDirection(e.key)});
     window.addEventListener('keyup',e=>keys.delete(e.key===' '?'Space':e.key));
     document.querySelectorAll('[data-controls] button').forEach(b=>{
