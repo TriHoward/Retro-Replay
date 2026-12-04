@@ -183,36 +183,113 @@
       if(!maze.pellets.length&&!maze.powerPellets.length){if(mazeLevel===1){setupMazeLevel(2);setStatus(g,'LEVEL 2')}else{g.running=false;setStatus(g,'YOU WIN!')}}
     };
     // Platform and barrel game
+    const gorillaHeight = 18;
     const kong={player:null,barrels:[],spawn:0};
     const platforms=[{left:308,right:316,dir:1},{left:253,right:245,dir:-1},{left:182,right:190,dir:1},{left:127,right:119,dir:-1},{left:56,right:64,dir:1}];
     const ladders=[{from:0,x:438},{from:1,x:270},{from:1,x:82},{from:2,x:438},{from:3,x:82}];
     function kongFloorY(floor,x){const p=platforms[floor],t=(Math.max(18,Math.min(462,x))-18)/444;return p.left+(p.right-p.left)*t}
-    function newKongPlayer(){const x=42,floor=0,ground=kongFloorY(floor,x+8);return{x,y:ground,vx:0,vy:0,ground,floor,jumping:false,climbing:false,targetFloor:null}}
+    function newKongPlayer(){const x=42,floor=0,ground=kongFloorY(floor,x+8);return{x,y:ground,vx:0,vy:0,ground,floor,facing:1,jumping:false,climbing:false,targetFloor:null}}
     function kongReset(){kong.player=newKongPlayer();kong.barrels=[];kong.spawn=0}
-    function kongDraw(ctx,g){ctx.fillStyle='#080914';ctx.fillRect(0,0,480,360);platforms.forEach((p,i)=>{ctx.fillStyle=i%2?'#e84d77':'#ed8b45';ctx.beginPath();ctx.moveTo(18,p.left);ctx.lineTo(462,p.right);ctx.lineTo(462,p.right+8);ctx.lineTo(18,p.left+8);ctx.closePath();ctx.fill();for(let x=25;x<460;x+=32){const y=kongFloorY(i,x);ctx.fillStyle='#ffe66d';ctx.fillRect(x,y+2,5,4)}});ladders.forEach(l=>{const top=kongFloorY(l.from+1,l.x),bottom=kongFloorY(l.from,l.x);ctx.fillStyle='#5260bd';ctx.fillRect(l.x-7,top,4,bottom-top);ctx.fillRect(l.x+3,top,4,bottom-top);ctx.fillStyle='#91a4ff';for(let y=top+5;y<bottom;y+=10)ctx.fillRect(l.x-7,y,14,3)});ctx.fillStyle='#ad75ff';ctx.fillRect(377,26,44,28);ctx.fillStyle=colors.pink;ctx.fillRect(55,24,30,25);ctx.fillStyle=colors.cyan;ctx.fillRect(kong.player.x,kong.player.y-18,16,18);ctx.fillStyle='#fff';ctx.fillRect(kong.player.x+10,kong.player.y-14,3,3);kong.barrels.forEach(b=>{ctx.fillStyle='#b66b32';ctx.beginPath();ctx.arc(b.x,b.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f0b252';ctx.beginPath();ctx.moveTo(b.x-7,b.y-3);ctx.lineTo(b.x+7,b.y-3);ctx.moveTo(b.x-7,b.y+3);ctx.lineTo(b.x+7,b.y+3);ctx.stroke()});if(!g.running){ctx.fillStyle='#080914b8';ctx.fillRect(0,0,480,360);pixelText(ctx,'CLIMB TO THE TOP',135,174,15,colors.yellow);pixelText(ctx,'ARROWS CLIMB · SPACE JUMPS',112,198,11,colors.cream)}}
+    function drawGorilla(ctx, x, ground, facing) {
+      ctx.save();
+      ctx.translate(x, ground);
+      ctx.scale(facing * 0.31, 0.39);
+      function oval(x, y, width, height, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, width, height, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      oval(-12, -6, 8, 6, '#422a20');
+      oval(12, -6, 8, 6, '#422a20');
+      oval(0, -19, 19, 16, '#694330');
+      oval(0, -17, 12, 10, '#b08364');
+      oval(-18, -17, 8, 12, '#80533c');
+      oval(18, -17, 8, 12, '#80533c');
+      oval(-20, -6, 7, 6, '#503125');
+      oval(20, -6, 7, 6, '#503125');
+      oval(0, -34, 11, 12, '#80533c');
+      oval(-9, -35, 3, 4, '#97694e');
+      oval(9, -35, 3, 4, '#97694e');
+      oval(0, -33, 8, 6, '#3d261e');
+      oval(0, -28, 9, 6, '#c09576');
+      ctx.fillStyle = '#d9b27b';
+      ctx.fillRect(-5, -36, 2, 2);
+      ctx.fillRect(3, -36, 2, 2);
+      ctx.fillStyle = '#503329';
+      ctx.fillRect(-3, -30, 2, 2);
+      ctx.fillRect(1, -30, 2, 2);
+      ctx.fillRect(-4, -26, 8, 1);
+      ctx.restore();
+    }
+
+    function drawKongBarrel(ctx, { x, y, rotation }) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.beginPath();
+      ctx.moveTo(-5, -8);
+      ctx.quadraticCurveTo(-10, 0, -5, 8);
+      ctx.quadraticCurveTo(0, 9, 5, 8);
+      ctx.quadraticCurveTo(10, 0, 5, -8);
+      ctx.closePath();
+      ctx.fillStyle = '#b9733c';
+      ctx.fill();
+      ctx.strokeStyle = '#482719';
+      ctx.stroke();
+      ctx.fillStyle = '#e7a45e';
+      ctx.fillRect(-3, -7, 3, 14);
+      ctx.fillStyle = '#794321';
+      ctx.fillRect(2, -7, 1, 14);
+      for (const bandY of [-5, 4]) {
+        ctx.fillStyle = '#343844';
+        ctx.fillRect(-7, bandY, 14, 2);
+        ctx.fillStyle = '#c9c5b9';
+        ctx.fillRect(-4, bandY, 2, 1);
+        ctx.fillRect(3, bandY, 2, 1);
+      }
+      ctx.restore();
+    }
+
+    function kongDraw(ctx,g){ctx.fillStyle='#080914';ctx.fillRect(0,0,480,360);platforms.forEach((p,i)=>{ctx.fillStyle=i%2?'#e84d77':'#ed8b45';ctx.beginPath();ctx.moveTo(18,p.left);ctx.lineTo(462,p.right);ctx.lineTo(462,p.right+8);ctx.lineTo(18,p.left+8);ctx.closePath();ctx.fill();for(let x=25;x<460;x+=32){const y=kongFloorY(i,x);ctx.fillStyle='#ffe66d';ctx.fillRect(x,y+2,5,4)}});ladders.forEach(l=>{const top=kongFloorY(l.from+1,l.x),bottom=kongFloorY(l.from,l.x);ctx.fillStyle='#5260bd';ctx.fillRect(l.x-7,top,4,bottom-top);ctx.fillRect(l.x+3,top,4,bottom-top);ctx.fillStyle='#91a4ff';for(let y=top+5;y<bottom;y+=10)ctx.fillRect(l.x-7,y,14,3)});ctx.fillStyle='#ad75ff';ctx.fillRect(377,26,44,28);drawGorilla(ctx,kong.player.x+8,kong.player.y,kong.player.facing);kong.barrels.forEach(b=>drawKongBarrel(ctx,b));if(!g.running){ctx.fillStyle='#080914b8';ctx.fillRect(0,0,480,360);pixelText(ctx,'CLIMB TO THE TOP',135,174,15,colors.yellow);pixelText(ctx,'ARROWS CLIMB · SPACE JUMPS',112,198,11,colors.cream)}}
     kongReset();register('kong','kongCanvas','kongScore','kongStatus',()=>{},kongDraw);games.kong.reset=kongReset;
     function resetKongPlayer(){kong.player=newKongPlayer();kong.barrels=[]}
     games.kong.update=(g,dt)=>{
       const p=kong.player,left=keys.has('ArrowLeft')||keys.has('a'),right=keys.has('ArrowRight')||keys.has('d'),up=keys.has('ArrowUp')||keys.has('w'),down=keys.has('ArrowDown')||keys.has('s'),jump=keys.has('Space');
       p.vx=(right?1:0)-(left?1:0);
+      if(p.vx) p.facing=p.vx;
       if(p.climbing){
         const climbDir=(up?-1:0)+(down?1:0);
-        if(climbDir){const targetY=kongFloorY(p.targetFloor,p.x+8),step=118*dt;if(Math.abs(targetY-p.y)<=step){p.y=targetY;p.floor=p.targetFloor;p.ground=targetY;p.climbing=false;p.targetFloor=null;p.vy=0}else p.y+=Math.sign(targetY-p.y)*step}
+        if(climbDir){const targetY=kongFloorY(p.targetFloor,p.x+8),step=155*dt;if(Math.abs(targetY-p.y)<=step){p.y=targetY;p.floor=p.targetFloor;p.ground=targetY;p.climbing=false;p.targetFloor=null;p.vy=0}else p.y+=Math.sign(targetY-p.y)*step}
       }else{
-        p.x=Math.max(20,Math.min(444,p.x+p.vx*150*dt));
+        p.x=Math.max(20,Math.min(444,p.x+p.vx*198*dt));
         p.ground=kongFloorY(p.floor,p.x+8);
         const ladder=up?ladders.find(l=>l.from===p.floor):down?ladders.find(l=>l.from===p.floor-1):null;
         if(ladder&&Math.abs(p.x+8-ladder.x)<22){p.x=ladder.x-8;p.ground=kongFloorY(p.floor,ladder.x);p.y=p.ground;p.vy=0;p.jumping=false;p.climbing=true;p.targetFloor=up?p.floor+1:p.floor-1}
         else{
           if(jump&&!p.jumping&&p.y>=p.ground-1){p.vy=-270;p.jumping=true}
-          if(p.jumping){p.vy+=700*dt;p.y+=p.vy*dt;if(p.vy>=0&&p.y>=p.ground){p.y=p.ground;p.vy=0;p.jumping=false}}
+          if(p.jumping){
+            p.vy+=1000*dt;
+            p.y+=p.vy*dt;
+            const platformAbove = p.floor + 1;
+            const ceiling = platformAbove < platforms.length
+              ? kongFloorY(platformAbove, p.x+8) + 8
+              : 0;
+            const minimumY = ceiling + gorillaHeight;
+            if(p.y < minimumY){
+              p.y = minimumY;
+              p.vy = Math.max(0, p.vy);
+            }
+            if(p.vy>=0&&p.y>=p.ground){p.y=p.ground;p.vy=0;p.jumping=false}
+          }
           else p.y=p.ground;
         }
       }
       kong.spawn+=dt;
-      if(kong.spawn>2.2){kong.spawn=0;const x=74,floor=4;kong.barrels.push({x,floor,y:kongFloorY(floor,x)-9,dir:platforms[floor].dir,falling:false,fallTime:0})}
+      if(kong.spawn>2.2){kong.spawn=0;const x=74,floor=4;kong.barrels.push({x,floor,y:kongFloorY(floor,x)-9,dir:platforms[floor].dir,falling:false,fallTime:0,rotation:0})}
       let hit=false;
       kong.barrels.forEach(b=>{
+        b.rotation+=b.dir*105*dt/9;
         if(b.falling){b.fallTime+=dt;const t=Math.min(1,b.fallTime/.34),targetY=kongFloorY(b.toFloor,b.x)-9;b.y=b.fromY+(targetY-b.fromY)*t;if(t>=1){b.floor=b.toFloor;b.dir=platforms[b.floor].dir;b.falling=false;b.y=targetY}}
         else{b.x+=b.dir*105*dt;b.y=kongFloorY(b.floor,b.x)-9;const edge=b.dir>0?b.x>=462:b.x<=18;if(edge){b.x=b.dir>0?462:18;if(b.floor===0)b.dead=true;else{b.falling=true;b.toFloor=b.floor-1;b.fallTime=0;b.fromY=b.y}}}
         if(Math.abs(b.x-(p.x+8))<18&&Math.abs(b.y-(p.y-9))<17)hit=true;
