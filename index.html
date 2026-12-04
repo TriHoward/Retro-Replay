@@ -50,6 +50,9 @@
     footer { text-align:center; color:#766e8c; font-size:10px; margin-top:26px; }
     @media(max-width:700px) { .cabinet{width:min(100% - 20px,540px);padding-top:15px}.game-grid{grid-template-columns:1fr;gap:14px}.game-card.wide{grid-column:auto}.game-card{padding:12px}.game-card.wide canvas{aspect-ratio:4/3}.instructions{min-height:0}.controls{display:flex}.start{font-size:9px;padding:11px 10px}.hud{font-size:11px} }
     @media(prefers-reduced-motion:reduce) { *,*:before,*:after{scroll-behavior:auto!important;transition:none!important} }
+    .game-card[data-game="blocks"] canvas { max-width:440px; margin:auto; aspect-ratio:360 / 320; }
+    .game-card[data-game="blocks"].is-fullscreen canvas { max-width:none; }
+    .game-card[data-game="blocks"] .actions { flex-wrap:wrap; }
   </style>
 </head>
 <body>
@@ -85,6 +88,24 @@
         <div class="hud"><span>SCORE <b id="galagaScore">0000</b> · <span class="lives">TRIES <b id="galagaLives">3</b></span></span><span id="galagaStatus">READY</span></div>
         <div class="actions"><button class="start" data-start="galaga">START GAME</button><div class="controls" data-controls="galaga" aria-label="Touch controls"><div class="cluster"><button class="left" data-key="ArrowLeft">◀</button><button class="right" data-key="ArrowRight">▶</button></div><button class="shoot" data-key="Space">FIRE</button></div></div>
       </article>
+      <article class="game-card wide" data-game="blocks">
+        <div class="game-head"><h2>Tetris</h2><button class="exit-game" data-exit>✕ EXIT GAME</button><span class="badge">FALLING BLOCKS</span></div>
+        <p class="instructions">Fill complete rows before the stack reaches the top. ← → Move · ↑ Rotate · ↓ Lower · Space Fast Drop</p>
+        <div class="screen"><canvas id="blocksCanvas" width="360" height="320" aria-label="Tetris falling-block puzzle"></canvas></div>
+        <div class="hud"><span>SCORE <b id="blocksScore">0000</b> · ROWS <b id="blocksRows">0</b></span><span id="blocksStatus">READY</span></div>
+        <div class="actions">
+          <button class="start" data-start="blocks">START GAME</button>
+          <div class="controls" aria-label="Touch controls">
+            <div class="cluster">
+              <button class="up" data-block-action="ArrowUp" aria-label="Rotate">↻</button>
+              <button class="left" data-block-action="ArrowLeft" aria-label="Move left">◀</button>
+              <button class="down" data-block-action="ArrowDown" aria-label="Lower">▼</button>
+              <button class="right" data-block-action="ArrowRight" aria-label="Move right">▶</button>
+            </div>
+            <button data-block-action="Space">DROP</button>
+          </div>
+        </div>
+      </article>
     </section>
     <footer>Made for one more round · Use the on-screen buttons on mobile</footer>
   </main>
@@ -104,7 +125,7 @@
     function setStatus(g,text){$(g.statusId).textContent=text}
     function setScore(g){$(g.scoreId).textContent=String(g.score).padStart(4,'0')}
     function startGame(name){const g=games[name],card=g.canvas.closest('.game-card');document.querySelectorAll('.game-card.is-fullscreen').forEach(other=>{if(other!==card)leaveGame(other)});card.classList.add('is-fullscreen');card.style.cssText='position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;overflow:auto;margin:0;padding:clamp(14px,3vw,32px);border-radius:0;border:0;background:radial-gradient(ellipse at 50% 0,#392257 0,transparent 55%),var(--ink);display:flex;flex-direction:column;justify-content:center';g.canvas.style.width='min(100%, 1100px)';g.canvas.style.height='auto';g.canvas.style.maxHeight='64vh';g.canvas.style.objectFit='contain';try{g.score=0;g.lives=3;g.running=true;g.over=false;g.elapsed=0;g.last=0;setScore(g);setLives(g);g.reset?.();g.draw(g.ctx,g);setStatus(g,'PLAYING')}catch(error){g.running=false;setStatus(g,'START ERROR: '+(error?.message||String(error)));console.error('Could not start '+name,error)}}
-    function setLives(g){$(g.name+'Lives').textContent=g.lives}
+    function setLives(g){const counter=$(g.name+'Lives');if(counter)counter.textContent=g.lives}
     function queueMazeDirection(key){const k=key.length===1?key.toLowerCase():key,dir={ArrowUp:[0,-1],w:[0,-1],ArrowRight:[1,0],d:[1,0],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0]}[k];if(dir&&games.maze?.running)maze.pendingDir=dir}
     function loseLife(g,reset){g.lives--;setLives(g);if(g.lives<=0){g.lives=0;setLives(g);g.running=false;g.over=true;setStatus(g,'GAME OVER');return true}reset();setStatus(g,`${g.lives} TRIES LEFT`);return false}
     function leaveGame(card){const g=games[card.dataset.game];card.classList.remove('is-fullscreen');card.removeAttribute('style');if(g?.canvas){g.canvas.removeAttribute('style')}if(g?.running){g.running=false;setStatus(g,'PAUSED')}}
@@ -169,7 +190,7 @@
     function newKongPlayer(){const x=42,floor=0,ground=kongFloorY(floor,x+8);return{x,y:ground,vx:0,vy:0,ground,floor,jumping:false,climbing:false,targetFloor:null}}
     function kongReset(){kong.player=newKongPlayer();kong.barrels=[];kong.spawn=0}
     function kongDraw(ctx,g){ctx.fillStyle='#080914';ctx.fillRect(0,0,480,360);platforms.forEach((p,i)=>{ctx.fillStyle=i%2?'#e84d77':'#ed8b45';ctx.beginPath();ctx.moveTo(18,p.left);ctx.lineTo(462,p.right);ctx.lineTo(462,p.right+8);ctx.lineTo(18,p.left+8);ctx.closePath();ctx.fill();for(let x=25;x<460;x+=32){const y=kongFloorY(i,x);ctx.fillStyle='#ffe66d';ctx.fillRect(x,y+2,5,4)}});ladders.forEach(l=>{const top=kongFloorY(l.from+1,l.x),bottom=kongFloorY(l.from,l.x);ctx.fillStyle='#5260bd';ctx.fillRect(l.x-7,top,4,bottom-top);ctx.fillRect(l.x+3,top,4,bottom-top);ctx.fillStyle='#91a4ff';for(let y=top+5;y<bottom;y+=10)ctx.fillRect(l.x-7,y,14,3)});ctx.fillStyle='#ad75ff';ctx.fillRect(377,26,44,28);ctx.fillStyle=colors.pink;ctx.fillRect(55,24,30,25);ctx.fillStyle=colors.cyan;ctx.fillRect(kong.player.x,kong.player.y-18,16,18);ctx.fillStyle='#fff';ctx.fillRect(kong.player.x+10,kong.player.y-14,3,3);kong.barrels.forEach(b=>{ctx.fillStyle='#b66b32';ctx.beginPath();ctx.arc(b.x,b.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f0b252';ctx.beginPath();ctx.moveTo(b.x-7,b.y-3);ctx.lineTo(b.x+7,b.y-3);ctx.moveTo(b.x-7,b.y+3);ctx.lineTo(b.x+7,b.y+3);ctx.stroke()});if(!g.running){ctx.fillStyle='#080914b8';ctx.fillRect(0,0,480,360);pixelText(ctx,'CLIMB TO THE TOP',135,174,15,colors.yellow);pixelText(ctx,'ARROWS CLIMB · SPACE JUMPS',112,198,11,colors.cream)}}
-    register('kong','kongCanvas','kongScore','kongStatus',()=>{},kongDraw);games.kong.reset=kongReset;kongReset();kongDraw(games.kong.ctx,games.kong);
+    kongReset();register('kong','kongCanvas','kongScore','kongStatus',()=>{},kongDraw);games.kong.reset=kongReset;
     function resetKongPlayer(){kong.player=newKongPlayer();kong.barrels=[]}
     games.kong.update=(g,dt)=>{
       const p=kong.player,left=keys.has('ArrowLeft')||keys.has('a'),right=keys.has('ArrowRight')||keys.has('d'),up=keys.has('ArrowUp')||keys.has('w'),down=keys.has('ArrowDown')||keys.has('s'),jump=keys.has('Space');
@@ -209,5 +230,6 @@
     games.galaga.update=(g,dt)=>{space.ship.x=Math.max(20,Math.min(620,space.ship.x+((keys.has('ArrowRight')||keys.has('d'))-(keys.has('ArrowLeft')||keys.has('a')))*300*dt));space.fire-=dt;if(keys.has('Space')&&space.fire<=0){space.shots.push({x:space.ship.x,y:284});space.fire=.24}space.shots.forEach(b=>b.y-=420*dt);space.spawn+=dt;if(space.spawn>1.05){space.spawn=0;space.foes.push({x:25+Math.random()*590,y:22,c:[colors.pink,colors.purple,colors.yellow][Math.floor(Math.random()*3)],vx:(Math.random()-.5)*80,phase:Math.random()*7})}let hit=false;space.foes.forEach(e=>{e.x+=e.vx*dt+Math.sin(g.elapsed*2+e.phase)*25*dt;e.y+=37*dt;if(e.y>310)hit=true});space.shots.forEach(b=>space.foes.forEach(e=>{if(!e.dead&&Math.abs(b.x-e.x)<14&&Math.abs(b.y-e.y)<14){e.dead=true;b.dead=true;g.score+=100;setScore(g)}}));space.shots=space.shots.filter(b=>b.y>0&&!b.dead);space.foes=space.foes.filter(e=>!e.dead&&e.y<330);if(hit&&loseLife(g,resetSpacePlayer))return};
     function frame(time){Object.values(games).forEach(g=>{if(!g.last)g.last=time;const wallDt=Math.min((time-g.last)/1000,.04),dt=wallDt*GAME_SPEED;g.last=time;if(g.running){g.elapsed+=dt;g.update(g,dt,wallDt)}g.draw(g.ctx,g)});requestAnimationFrame(frame)}requestAnimationFrame(frame);
   </script>
+  <script src="block-shift.js"></script>
 </body>
 </html>
