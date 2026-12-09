@@ -310,3 +310,350 @@
   <script src="block-shift.js"></script>
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ping Pong Arena</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101827;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    color: #39e6bd;
+    font-size: 38px;
+    margin-top: 25px;
+}
+
+.menu {
+    margin: 20px;
+}
+
+button {
+    padding: 12px 22px;
+    margin: 6px;
+    border: none;
+    border-radius: 8px;
+    background: #39e6bd;
+    color: #101827;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: white;
+}
+
+canvas {
+    background: #182438;
+    border: 3px solid #39e6bd;
+    border-radius: 10px;
+    width: min(95vw, 900px);
+    height: auto;
+    display: block;
+    margin: 20px auto;
+}
+
+#instructions {
+    color: #cbd5e1;
+    line-height: 1.8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏓 PING PONG ARENA</h1>
+
+<div class="menu">
+    <button onclick="startGame('ai')">Play vs AI</button>
+    <button onclick="startGame('local')">2 Player Mode</button>
+    <button onclick="resetGame()">Restart</button>
+</div>
+
+<h2 id="score">Player 1: 0 | Player 2: 0</h2>
+
+<canvas id="game" width="900" height="500"></canvas>
+
+<p id="status">Choose a game mode to start!</p>
+
+<div id="instructions">
+    <b>Player 1:</b> W = Up | S = Down<br>
+    <b>Player 2:</b> Arrow Up = Up | Arrow Down = Down
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
+let mode = "ai";
+let running = false;
+let gameOver = false;
+
+let score1 = 0;
+let score2 = 0;
+const winningScore = 5;
+
+const paddleWidth = 14;
+const paddleHeight = 100;
+
+let player1 = {
+    x: 30,
+    y: 200,
+    speed: 7
+};
+
+let player2 = {
+    x: 856,
+    y: 200,
+    speed: 7
+};
+
+let ball = {
+    x: WIDTH / 2,
+    y: HEIGHT / 2,
+    radius: 10,
+    speedX: 6,
+    speedY: 4
+};
+
+let keys = {};
+
+document.addEventListener("keydown", (e) => {
+    keys[e.key.toLowerCase()] = true;
+
+    if (["ArrowUp", "ArrowDown", " "].includes(e.key)) {
+        e.preventDefault();
+    }
+});
+
+document.addEventListener("keyup", (e) => {
+    keys[e.key.toLowerCase()] = false;
+});
+
+function startGame(selectedMode) {
+    mode = selectedMode;
+    score1 = 0;
+    score2 = 0;
+    gameOver = false;
+    running = true;
+
+    resetBall();
+    updateScore();
+
+    document.getElementById("status").textContent =
+        mode === "ai" ? "You are playing against AI!" :
+        "Two player mode started!";
+
+    player1.y = HEIGHT / 2 - paddleHeight / 2;
+    player2.y = HEIGHT / 2 - paddleHeight / 2;
+}
+
+function resetBall() {
+    ball.x = WIDTH / 2;
+    ball.y = HEIGHT / 2;
+
+    ball.speedX = Math.random() > 0.5 ? 6 : -6;
+    ball.speedY = (Math.random() - 0.5) * 8;
+}
+
+function resetGame() {
+    score1 = 0;
+    score2 = 0;
+    gameOver = false;
+    running = false;
+
+    resetBall();
+    updateScore();
+
+    document.getElementById("status").textContent =
+        "Choose a game mode to start!";
+}
+
+function updateScore() {
+    document.getElementById("score").textContent =
+        "Player 1: " + score1 + " | Player 2: " + score2;
+}
+
+function movePlayers() {
+
+    // Player 1 controls
+    if (keys["w"]) player1.y -= player1.speed;
+    if (keys["s"]) player1.y += player1.speed;
+
+    // Player 2 controls
+    if (mode === "local") {
+        if (keys["arrowup"]) player2.y -= player2.speed;
+        if (keys["arrowdown"]) player2.y += player2.speed;
+    }
+
+    // AI opponent
+    if (mode === "ai") {
+        let target = ball.y - paddleHeight / 2;
+
+        if (ball.speedX > 0) {
+            if (player2.y < target - 10) {
+                player2.y += 4.5;
+            } else if (player2.y > target + 10) {
+                player2.y -= 4.5;
+            }
+        }
+    }
+
+    player1.y = Math.max(0, Math.min(
+        HEIGHT - paddleHeight, player1.y
+    ));
+
+    player2.y = Math.max(0, Math.min(
+        HEIGHT - paddleHeight, player2.y
+    ));
+}
+
+function moveBall() {
+
+    ball.x += ball.speedX;
+    ball.y += ball.speedY;
+
+    // Top and bottom wall collision
+    if (
+        ball.y - ball.radius <= 0 ||
+        ball.y + ball.radius >= HEIGHT
+    ) {
+        ball.speedY *= -1;
+    }
+
+    // Player 1 collision
+    if (
+        ball.speedX < 0 &&
+        ball.x - ball.radius <= player1.x + paddleWidth &&
+        ball.x + ball.radius >= player1.x &&
+        ball.y >= player1.y &&
+        ball.y <= player1.y + paddleHeight
+    ) {
+        ball.speedX = Math.abs(ball.speedX) * 1.05;
+        ball.speedY = ((ball.y -
+            (player1.y + paddleHeight / 2)) / 50) * 6;
+    }
+
+    // Player 2 collision
+    if (
+        ball.speedX > 0 &&
+        ball.x + ball.radius >= player2.x &&
+        ball.x - ball.radius <= player2.x + paddleWidth &&
+        ball.y >= player2.y &&
+        ball.y <= player2.y + paddleHeight
+    ) {
+        ball.speedX = -Math.abs(ball.speedX) * 1.05;
+        ball.speedY = ((ball.y -
+            (player2.y + paddleHeight / 2)) / 50) * 6;
+    }
+
+    // Scoring
+    if (ball.x < 0) {
+        score2++;
+        pointScored();
+    }
+
+    if (ball.x > WIDTH) {
+        score1++;
+        pointScored();
+    }
+}
+
+function pointScored() {
+    updateScore();
+
+    if (score1 >= winningScore || score2 >= winningScore) {
+        gameOver = true;
+        running = false;
+
+        let winner = score1 >= winningScore
+            ? "Player 1"
+            : mode === "ai" ? "AI" : "Player 2";
+
+        document.getElementById("status").textContent =
+            winner + " wins! Press Restart or choose a mode to play again.";
+
+    } else {
+        resetBall();
+    }
+}
+
+function drawGame() {
+
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+    // Center line
+    ctx.setLineDash([10, 12]);
+    ctx.strokeStyle = "#64748b";
+    ctx.beginPath();
+    ctx.moveTo(WIDTH / 2, 0);
+    ctx.lineTo(WIDTH / 2, HEIGHT);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Paddles
+    ctx.fillStyle = "#39e6bd";
+
+    ctx.fillRect(
+        player1.x,
+        player1.y,
+        paddleWidth,
+        paddleHeight
+    );
+
+    ctx.fillRect(
+        player2.x,
+        player2.y,
+        paddleWidth,
+        paddleHeight
+    );
+
+    // Ball
+    ctx.beginPath();
+    ctx.arc(
+        ball.x,
+        ball.y,
+        ball.radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "white";
+    ctx.fill();
+
+}
+
+function gameLoop() {
+
+    if (running && !gameOver) {
+        movePlayers();
+        moveBall();
+    }
+
+    drawGame();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+</body>
+</html>
+
