@@ -2,10 +2,10 @@
 
 ## Play the website
 
-[Open Retro Replay](https://trihoward.github.io/Retro-Replay/)
+[Open the latest Retro Replay](https://trihoward.github.io/Retro-Replay/)
 
-The live site is automatically republished whenever changes are pushed to the `main` branch.
+This link stays the same as the site is updated. Each push to `main` automatically publishes the latest version.
 
 ## First-time setup
 
-In the repository, open **Settings → Pages** and select **GitHub Actions** as the publishing source. Then open **Actions → Deploy to GitHub Pages → Run workflow** once. After that, every push to `main` updates the same live-site link above.
+In the repository, open **Settings → Pages** and select **GitHub Actions** as the publishing source. Then open **Actions → Deploy to GitHub Pages → Run workflow** once.
