@@ -2,9 +2,9 @@
 
 ## Play the website
 
-[Open the latest Retro Replay](https://trihoward.github.io/Retro-Replay/)
+[Open the latest Retro Replay](https://trihoward.github.io/Retro-Replay/?refresh=latest)
 
-This link stays the same as the site is updated. Each push to `main` automatically publishes the latest version.
+Each push to `main` automatically publishes the latest version at this link.
 
 ## First-time setup
 
